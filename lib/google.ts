@@ -35,7 +35,8 @@ export function makeAuthUrl(state: string): string {
     scope: SCOPES.join(" "),
     state,
   });
-  return `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`;
+  // GOOGLE_AUTH_URL só é usado em testes locais com simulador.
+  return `${process.env.GOOGLE_AUTH_URL || "https://accounts.google.com/o/oauth2/v2/auth"}?${params.toString()}`;
 }
 
 type TokenResponse = {

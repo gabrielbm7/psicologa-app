@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const isDev = process.env.NODE_ENV !== "production";
+// Só em teste local: permite o simulador de login do Google.
+const authOrigin = process.env.GOOGLE_AUTH_URL ? " " + new URL(process.env.GOOGLE_AUTH_URL).origin : "";
 
 const csp = [
   "default-src 'self'",
@@ -11,7 +13,7 @@ const csp = [
   "connect-src 'self'",
   "frame-ancestors 'none'",
   "base-uri 'self'",
-  "form-action 'self' https://accounts.google.com",
+  `form-action 'self' https://accounts.google.com${authOrigin}`,
   "object-src 'none'",
 ].join("; ");
 

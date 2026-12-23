@@ -1,0 +1,8 @@
+{
+  "name": "teste-local",
+  "private": true,
+  "description": "Banco de dados temporário para testar o site no computador.",
+  "dependencies": {
+    "embedded-postgres": "17.12.0-beta.19"
+  }
+}

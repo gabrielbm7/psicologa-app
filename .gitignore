@@ -45,3 +45,8 @@ app/generated
 
 # capturas de tela dos testes
 .capturas/
+# teste local
+teste-local/node_modules/
+teste-local/.node/
+teste-local/dados/
+teste-local/*.log
