@@ -1,17 +1,21 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
+import { isAdmin, makeOAuthState } from "@/lib/admin";
 import { makeAuthUrl } from "@/lib/google";
 
-export async function GET(req: NextRequest) {
-  try {
-    const { searchParams } = new URL(req.url);
-    const providerId = searchParams.get("providerId") || "";
-    if (!providerId) {
-      return NextResponse.json({ error: "providerId é obrigatório" }, { status: 400 });
-    }
+export const dynamic = "force-dynamic";
 
-    const url = makeAuthUrl(providerId);
-    return NextResponse.redirect(url);
-  } catch (e: any) {
-    return NextResponse.json({ error: e?.message || "Erro inesperado" }, { status: 500 });
-  }
+const STATE_COOKIE = "psi_oauth_state";
+
+export async function GET(req: Request) {
+  if (!(await isAdmin())) return NextResponse.redirect(new URL("/admin", req.url));
+  const state = makeOAuthState();
+  (await cookies()).set(STATE_COOKIE, state, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: 600,
+  });
+  return NextResponse.redirect(makeAuthUrl(state));
 }

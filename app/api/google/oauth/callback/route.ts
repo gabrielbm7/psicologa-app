@@ -1,37 +1,31 @@
 import { NextRequest, NextResponse } from "next/server";
-import { PrismaClient } from "@prisma/client";
-import { exchangeAndStoreTokens } from "@/lib/google";
+import { cookies } from "next/headers";
+import { isAdmin, safeEqual, verifyOAuthState } from "@/lib/admin";
+import { connectGoogleAccount } from "@/lib/google";
 
-const prisma = new PrismaClient();
+export const dynamic = "force-dynamic";
+
+const STATE_COOKIE = "psi_oauth_state";
 
 export async function GET(req: NextRequest) {
+  const back = (msg: string) => NextResponse.redirect(new URL(`/admin?google=${msg}`, req.url));
+
+  if (!(await isAdmin())) return NextResponse.redirect(new URL("/admin", req.url));
+
+  const code = req.nextUrl.searchParams.get("code");
+  const state = req.nextUrl.searchParams.get("state") || "";
+  const jar = await cookies();
+  const expected = jar.get(STATE_COOKIE)?.value || "";
+  jar.delete(STATE_COOKIE);
+
+  if (req.nextUrl.searchParams.get("error")) return back("cancelado");
+  if (!code || !expected || !safeEqual(state, expected) || !verifyOAuthState(state)) return back("invalido");
+
   try {
-    const { searchParams } = new URL(req.url);
-    const code = searchParams.get("code");
-    const stateStr = searchParams.get("state");
-
-    if (!code || !stateStr) {
-      return NextResponse.json({ error: "Parâmetros inválidos" }, { status: 400 });
-    }
-
-    let providerId = "";
-    try {
-      const parsed = JSON.parse(stateStr);
-      providerId = parsed.providerId || "";
-    } catch {
-      // fallback: caso não esteja em JSON
-      providerId = stateStr;
-    }
-    if (!providerId) {
-      return NextResponse.json({ error: "providerId ausente no state" }, { status: 400 });
-    }
-
-    // >>> correção principal: passa prisma, providerId e code
-    await exchangeAndStoreTokens(prisma, providerId, code);
-
-    // Redirect ABSOLUTO (usa a URL base da requisição)
-    return NextResponse.redirect(new URL("/booking?connected=1", req.url));
-  } catch (e: any) {
-    return NextResponse.json({ error: e?.message || "Erro inesperado" }, { status: 500 });
+    await connectGoogleAccount(code);
+    return back("ok");
+  } catch (e) {
+    console.error("Erro ao conectar Google:", e);
+    return back("erro");
   }
 }

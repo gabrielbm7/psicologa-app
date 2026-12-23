@@ -1,11 +1,12 @@
 import { prisma } from "@/lib/prisma";
+
+export const dynamic = "force-dynamic";
+
 export async function GET() {
   try {
-    const users = await prisma.user.count();
-    const prov = await prisma.providerSettings.count();
-    const avail = await prisma.availability.count();
-    return Response.json({ ok: true, users, providerSettings: prov, availability: avail });
-  } catch (e:any) {
-    return Response.json({ ok: false, error: e.message }, { status: 500 });
+    await prisma.$queryRaw`SELECT 1`;
+    return Response.json({ ok: true });
+  } catch {
+    return Response.json({ ok: false }, { status: 500 });
   }
 }

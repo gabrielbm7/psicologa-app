@@ -49,6 +49,7 @@ enum SessaoTipo {
   PRESENCIAL
 }
 
+// HOLD = horário reservado aguardando pagamento (vale até holdExpiresAt)
 enum ApptStatus {
   HOLD
   CONFIRMADO
@@ -56,17 +57,34 @@ enum ApptStatus {
 }
 
 model Appointment {
-  id         String     @id @default(cuid())
-  providerId String
-  userName   String
-  userEmail  String
-  tipo       SessaoTipo
-  startUtc   DateTime
-  endUtc     DateTime
-  status     ApptStatus @default(HOLD)
-  provider   User       @relation(fields: [providerId], references: [id])
+  id             String     @id @default(cuid())
+  providerId     String
+  userName       String
+  userEmail      String
+  userPhone      String?
+  tipo           SessaoTipo
+  startUtc       DateTime
+  endUtc         DateTime
+  status         ApptStatus @default(HOLD)
+  priceCents     Int?
+  holdExpiresAt  DateTime?
+  mpPreferenceId String?
+  mpPaymentId    String?
+  paidAt         DateTime?
+  googleEventId  String?
+  meetLink       String?
+  /// Segredo do link "alterar consulta" enviado por e-mail ao paciente.
+  manageToken    String?    @unique
+  emailSentAt    DateTime?
+  rescheduledAt  DateTime?
+  /// Hash do IP de quem reservou (anti-abuso). Não guarda o IP em si.
+  clientHash     String?
+  note           String?
+  createdAt      DateTime   @default(now())
+  provider       User       @relation(fields: [providerId], references: [id])
 
   @@index([providerId, startUtc])
+  @@index([clientHash, createdAt])
 }
 
 model GoogleAuth {
